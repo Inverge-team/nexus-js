@@ -59,6 +59,11 @@
       "types": "./dist/push-auth/index.d.ts",
       "import": "./dist/push-auth/index.js",
       "require": "./dist/push-auth/index.cjs"
+    },
+    "./chat": {
+      "types": "./dist/chat/index.d.ts",
+      "import": "./dist/chat/index.js",
+      "require": "./dist/chat/index.cjs"
     }
   },
   "scripts": {
