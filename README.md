@@ -37,6 +37,7 @@ on the documentation site:
 - **[Telescope](https://docs.inverge.net/products/telescope/node)** (Node) — request-journey tracing: requests, outgoing calls, queries,
   logs and exceptions on one timeline, with N+1, duplicate and slow queries flagged.
 - **[Messaging](https://docs.inverge.net/sdks/javascript/reference/messaging)** (Node) — send on WhatsApp and Telegram (and SMS), track delivery, and run OTP verifications (`@inverge/nexus/messaging`).
+- **[Live Chat](https://docs.inverge.net/products/live-chat)** — support chat with your team and conversations between your users, for your own chat UI (`@inverge/nexus/chat`).
 - **[DocStore](https://docs.inverge.net/sdks/javascript/reference/docstore)** — the document database (`@inverge/nexus/docstore`): queries, live queries and aggregates, offline-first sync.
 
 ## Links
