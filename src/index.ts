@@ -47,3 +47,5 @@ export {
 export { sha256Head as __shieldSha256Head, solvePow as __shieldSolvePow } from './services/shield';
 export { SERVICE_ENV, type NexusService } from './switches';
 export { resetSuspensions as resetBillingSuspension } from './suspension';
+export { NexusChat, ChatError } from './chat';
+export type { ChatEvent, ChatIdentity, ChatOptions, ChatThread, ChatUser, PendingMessage, SessionInfo as ChatSessionInfo, TeamStatus, WidgetConfig } from './chat';

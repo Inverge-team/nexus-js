@@ -20,6 +20,8 @@ import { NexusPush } from './services/push';
 import { NexusInApp } from './services/inapp';
 import { NexusLiveActivities } from './services/live-activities';
 import { NexusShield } from './services/shield';
+import { NexusChat } from './chat/client';
+import type { ChatOptions } from './chat/types';
 
 /**
  * The Nexus umbrella SDK — one entry point for every service, correlated to a
@@ -179,6 +181,20 @@ export class Nexus {
   /** Flush all batched telemetry now. */
   async flush(): Promise<void> {
     await Promise.all([this.events.flush(), this.logs.flush(), this.replay.flush()]);
+  }
+
+  /**
+   * Live Chat for this app — support chat with your team and conversations
+   * between your users. Pass `identity` (with the `userHash` from your server)
+   * for a signed-in user; without it the chat is anonymous.
+   *
+   * ```ts
+   * const chat = nexus.chat({ identity: { userId: 'u_42', userHash } });
+   * await chat.start();
+   * ```
+   */
+  chat(opts: Omit<ChatOptions, 'baseUrl' | 'apiKey'> = {}): NexusChat {
+    return new NexusChat({ ...opts, baseUrl: this.config.httpBase, apiKey: opts.sessionToken ? undefined : this.config.apiKey });
   }
 
   dispose(): void {
