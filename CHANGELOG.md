@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0
+
+- **Live Chat** — `nexus.chat()` (or `NexusChat` from `@inverge/nexus/chat`):
+  support chat with your team and conversations between your users, for your
+  own chat UI. Sends survive reloads and lost connections (persisted outbox,
+  each message sent exactly once), conversations sync without gaps, updates
+  arrive live, and the session renews itself. Pass `identity` with the
+  `userHash` from your server for a signed-in user; without it the chat is
+  anonymous.
+
 ## 1.13.0
 
 - **Messaging forwards your end user's IP** for the per-IP rate limit, on
