@@ -64,6 +64,11 @@
       "types": "./dist/chat/index.d.ts",
       "import": "./dist/chat/index.js",
       "require": "./dist/chat/index.cjs"
+    },
+    "./livechat": {
+      "types": "./dist/livechat/index.d.ts",
+      "import": "./dist/livechat/index.js",
+      "require": "./dist/livechat/index.cjs"
     }
   },
   "scripts": {

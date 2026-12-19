@@ -32,7 +32,8 @@ export type NexusService =
   | 'telescope'
   | 'shield'
   | 'docstore'
-  | 'messaging';
+  | 'messaging'
+  | 'live_chat';
 
 /** Service → the environment variable that switches it. */
 export const SERVICE_ENV: Readonly<Record<NexusService, string>> = {
@@ -53,6 +54,7 @@ export const SERVICE_ENV: Readonly<Record<NexusService, string>> = {
   shield: 'NEXUS_SHIELD_ENABLED',
   docstore: 'NEXUS_DOCSTORE_ENABLED',
   messaging: 'NEXUS_MESSAGING_ENABLED',
+  live_chat: 'NEXUS_LIVE_CHAT_ENABLED',
 };
 
 /** The master switch. */
@@ -79,6 +81,7 @@ const PATHS: Record<string, NexusService> = {
   shield: 'shield',
   docstore: 'docstore',
   messaging: 'messaging',
+  livechat: 'live_chat',
 };
 
 /** The service a `/partner/...` path belongs to, or null for unswitched paths. */

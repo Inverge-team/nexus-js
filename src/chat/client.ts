@@ -27,6 +27,7 @@ import type {
   ChatConnection,
   ChatEvent,
   ChatEventMap,
+  ChatFile,
   ChatIdentity,
   ChatOptions,
   ChatStorage,
@@ -119,6 +120,7 @@ export class NexusChat {
 
   /** Disconnect and stop background work. Pending messages stay in storage. */
   stop(): void {
+    if (this.viewingId !== null) this.viewing(null);
     this.stopped = true;
     this.socket?.close();
     this.socket = null;
@@ -141,6 +143,8 @@ export class NexusChat {
 
   /** Sign out everywhere: the token dies on the server; a fresh anonymous session starts. */
   async logout(): Promise<void> {
+    // This phone stops getting the user's messages.
+    if (this.linkedToken) await this.unregisterDevice(this.linkedToken).catch(() => undefined);
     await this.request('POST', '/logout').catch(() => undefined);
     this.identity = null;
     this.token = null;
@@ -267,8 +271,95 @@ export class NexusChat {
   }
 
   /** Upload a file (≤ 10 MB); send its id with `send(…, { fileIds })`. */
-  async upload(file: Blob, name: string): Promise<UploadedFile> {
-    return this.request<UploadedFile>('POST', `/uploads?filename=${encodeURIComponent(name)}`, file, file.type || 'application/octet-stream');
+  /** Upload a file (a Blob, or bytes in React Native / Node); send its `id` in `fileIds`. */
+  async upload(file: Blob | Uint8Array | ArrayBuffer, name: string, contentType?: string): Promise<UploadedFile> {
+    const type = contentType ?? ((file as Blob).type || 'application/octet-stream');
+    return this.request<UploadedFile>('POST', `/uploads?filename=${encodeURIComponent(name)}`, file, type);
+  }
+
+  /**
+   * Send a voice message: uploaded now (this throws if that fails), then
+   * delivered like any message. AAC `.m4a` plays everywhere — iOS, Android,
+   * browsers and the team's inbox; {@link recordVoice} records a playable one
+   * in a browser. React Native: pass the bytes your recorder wrote.
+   */
+  async sendVoice(threadId: string, audio: Blob | Uint8Array | ArrayBuffer, opts: { fileName?: string; contentType?: string } = {}): Promise<PendingMessage> {
+    const fileName = opts.fileName ?? 'voice.m4a';
+    const contentType = opts.contentType ?? ((audio as Blob).type || 'audio/mp4');
+    const uploaded = await this.upload(audio, fileName, contentType);
+    return this.send(threadId, { fileIds: [uploaded.id] });
+  }
+
+  /** The full URL of a file in a message (signed, valid until `file.expiresAt`). */
+  fileUrl(file: ChatFile): string {
+    return `${this.opts.baseUrl}${file.url}`;
+  }
+
+  /**
+   * The file of message `eventId` with a freshly signed link — links expire
+   * about an hour after they were issued. Null if the message or file is gone.
+   */
+  async refreshFile(threadId: string, eventId: string, fileId: string): Promise<ChatFile | null> {
+    const t = this.threads.get(threadId);
+    const ev = t?.events.get(eventId);
+    if (!t || !ev) return null;
+    const r = await this.request<{ events: ChatEvent[] }>('GET', `/threads/${encodeURIComponent(threadId)}/events?after=${ev.seq - 1}&limit=1`);
+    for (const fresh of r.events) {
+      t.events.set(fresh.id, fresh);
+      if (fresh.id === eventId) return fresh.data?.files?.find((f) => f.id === fileId) ?? null;
+    }
+    return null;
+  }
+
+  // ── notifications (React Native / mobile) ─────────────────────────────────
+
+  private viewingId: string | null = null;
+
+  /**
+   * The conversation on screen (`null`: none, or the app/tab is in the
+   * background). Its messages don't notify this user's phones while it's
+   * open. Call it when a chat screen appears and disappears; it is repeated
+   * for you while connected.
+   */
+  viewing(threadId: string | null): void {
+    this.viewingId = threadId;
+    this.emitViewing();
+  }
+
+  private emitViewing(): void {
+    if (this.socket?.connected) this.socket.emit('view', { threadId: this.viewingId });
+  }
+
+  /**
+   * Message notifications on this phone: link its push token to the signed-in
+   * chat user (call again when the token changes — e.g. `messaging().onTokenRefresh`).
+   * One token belongs to one chat user: the last one linked on that phone.
+   */
+  async registerDevice(device: { token: string; platform: 'android' | 'ios'; provider?: 'fcm' | 'apns' | 'hms' }): Promise<void> {
+    await this.request('POST', '/me/devices', { provider: device.provider ?? 'fcm', platform: device.platform, token: device.token });
+    this.linkedToken = device.token;
+  }
+
+  /** Stop this phone's notifications for the signed-in chat user. */
+  async unregisterDevice(token: string): Promise<void> {
+    await this.request('POST', '/me/devices/remove', { token });
+    if (this.linkedToken === token) this.linkedToken = null;
+  }
+
+  private linkedToken: string | null = null;
+
+  /**
+   * The app signed its user out: this phone stops getting anyone's chat
+   * notifications — no chat session needed, just the app's API key.
+   */
+  static async forgetDevice(opts: { baseUrl: string; apiKey: string; token: string; fetch?: typeof fetch }): Promise<void> {
+    const f = opts.fetch ?? fetch.bind(globalThis);
+    const res = await f(`${opts.baseUrl.replace(/\/+$/, '')}/partner/livechat/v1/devices/remove`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': opts.apiKey },
+      body: JSON.stringify({ token: opts.token }),
+    });
+    if (!res.ok) throw new ChatError(`HTTP ${res.status}`, res.status, null);
   }
 
   async markRead(threadId: string): Promise<void> {
@@ -572,6 +663,7 @@ export class NexusChat {
     this.socket = socket;
     socket.on('ready', () => {
       this.setConnection('connected');
+      this.emitViewing();
       void this.sync().catch(() => undefined);
       void this.flush();
     });
@@ -651,6 +743,8 @@ export class NexusChat {
     if (this.resyncTimer) return;
     this.resyncTimer = setInterval(() => {
       this.renewIfAging();
+      // The server forgets what's on screen after two minutes: repeat it.
+      this.emitViewing();
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void this.sync().catch(() => undefined);
       void this.flush();
@@ -696,9 +790,10 @@ export class NexusChat {
     if (token) headers.authorization = `Bearer ${token}`;
     if (this.opts.apiKey && (path === '/app-session')) headers['x-api-key'] = this.opts.apiKey;
     let payload: BodyInit | undefined;
-    if (body instanceof Blob) {
-      payload = body;
-      headers['content-type'] = contentType ?? 'application/octet-stream';
+    if ((typeof Blob !== 'undefined' && body instanceof Blob) || body instanceof Uint8Array || body instanceof ArrayBuffer) {
+      // Raw bytes (uploads): a browser Blob, or a Uint8Array / ArrayBuffer (React Native, Node).
+      payload = body as BodyInit;
+      headers['content-type'] = contentType ?? ((body as Blob).type || 'application/octet-stream');
     } else if (body !== undefined) {
       payload = JSON.stringify(body);
       headers['content-type'] = 'application/json';
