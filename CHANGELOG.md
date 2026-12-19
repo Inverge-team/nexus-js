@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- **Live Chat on the server** — new entry `@inverge/nexus/livechat` (Node,
+  Next.js server code): `NexusLiveChat` with `identity()` / `userHash()` for
+  signed-in users, `widgetScript()` (every value escaped), and — with an API
+  key granted Live Chat server access — `session`, `createThread` / `direct`,
+  `thread`, `events`, `addMember` / `removeMember`, `post`, `logout`, `erase`;
+  `verifyWebhook()` (plain or fetch `Headers`, replay check). Server-only by
+  design: the identity secret never reaches a browser bundle.
+- **Voice messages** (`@inverge/nexus/chat`): `chat.sendVoice(threadId, audio)`
+  (a Blob, or bytes from React Native), `chat.refreshFile()` for expired links,
+  `chat.fileUrl()`, `isAudio()`, and `recordVoice()` for browsers (records
+  audio every phone can play: MP4/AAC or WAV, never Ogg/WebM).
+- **Phone notifications**: `chat.registerDevice({ token, platform })` /
+  `unregisterDevice()`, `NexusChat.forgetDevice()` on app sign-out,
+  `chat.viewing(threadId)` (no notifications for the conversation on screen),
+  and `parseChatNotification(data)` / `chatNotificationKey()` to show and route
+  them.
+- `chat.upload()` takes bytes (`Uint8Array` / `ArrayBuffer`) as well as Blobs.
+- `NEXUS_LIVE_CHAT_ENABLED` switch.
+
 ## 1.14.0
 
 - **Live Chat** — `nexus.chat()` (or `NexusChat` from `@inverge/nexus/chat`):
