@@ -1,7 +1,6 @@
 # Changelog
 
-## Unreleased
-
+## 1.15.0
 - **Live Chat on the server** — new entry `@inverge/nexus/livechat` (Node,
   Next.js server code): `NexusLiveChat` with `identity()` / `userHash()` for
   signed-in users, `widgetScript()` (every value escaped), and — with an API
