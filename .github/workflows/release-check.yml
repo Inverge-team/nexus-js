@@ -1,0 +1,28 @@
+name: Release check
+
+# On every pull request into main: merging it must publish what it changes.
+# Fails when the package (src/, package.json, tsup.config.ts) changed since the
+# last released tag but the version wasn't bumped, or when the new version's
+# CHANGELOG section is missing / still "Unreleased".
+# Fix: `node tools/release.mjs patch|minor|major` on dev, commit, push.
+# README / docs / CI / test-only pull requests pass (nothing to publish).
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Version bumped for the changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Would merging this publish what it changes?
+        run: tools/release_check.sh HEAD

@@ -5,7 +5,9 @@ name: Release
 #
 # Re-running on a commit to main that did not change the version is harmless — the
 # workflow notices the version is already on npm and skips the publish rather than
-# failing, because a version on npm can never be replaced.
+# failing, because a version on npm can never be replaced. But package changes
+# WITHOUT a version bump fail the run (tools/release_check.sh); bump with
+# `node tools/release.mjs patch|minor|major` on dev.
 on:
   push:
     branches: [main]
@@ -28,7 +30,17 @@ jobs:
       prerelease: ${{ steps.version.outputs.prerelease }}
       already: ${{ steps.published.outputs.already }}
     steps:
+      # All history + tags: the release check compares this commit with the last release.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # FAILS (red) when the package changed but the version wasn't bumped — a
+      # merge used to finish green with "already on npm — skipping the publish"
+      # and publish nothing. See tools/release_check.sh.
+      - name: Would this merge publish what it changes?
+        run: tools/release_check.sh "$GITHUB_SHA"
 
       - name: Read the version
         id: version
