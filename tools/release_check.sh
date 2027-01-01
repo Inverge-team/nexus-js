@@ -37,8 +37,10 @@ if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
 fi
 
 CHANGELOG=$(git show "$REF:CHANGELOG.md")
-FIRST=$(echo "$CHANGELOG" | grep -m1 -E '^## ' || true)
+# Here-strings, not `echo … | grep`: with pipefail, grep stopping early (-m1 / -q) breaks echo's pipe on a long
+# CHANGELOG and fails the check although the heading is there (seen in nexus_flutter 1.19.0).
+FIRST=$(grep -m1 -E '^## ' <<<"$CHANGELOG" || true)
 [ "$FIRST" != "## Unreleased" ] || fail "CHANGELOG.md still starts with '## Unreleased'. Run node tools/release.mjs — it renames it to '## $VERSION'."
-echo "$CHANGELOG" | grep -qxF "## $VERSION" || fail "CHANGELOG.md has no '## $VERSION' section for the new version."
+grep -qxF "## $VERSION" <<<"$CHANGELOG" || fail "CHANGELOG.md has no '## $VERSION' section for the new version."
 echo "::notice::Ready to release $VERSION."
 out result release

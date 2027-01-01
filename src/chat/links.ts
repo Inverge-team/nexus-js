@@ -26,7 +26,7 @@ export function chatLinkParts(text: string): ChatTextPart[] {
     let raw = m[0];
     // A sentence's closing punctuation isn't part of the link; a ")" only when it doesn't close one opened inside.
     for (;;) {
-      const end = raw[raw.length - 1];
+      const end = raw.charAt(raw.length - 1);
       if ('.,;:!?\'"'.includes(end)) raw = raw.slice(0, -1);
       else if (end === ')' && count(raw, '(') < count(raw, ')')) raw = raw.slice(0, -1);
       else if (end === ']' && count(raw, '[') < count(raw, ']')) raw = raw.slice(0, -1);
