@@ -75,6 +75,8 @@ export interface WidgetConfig {
   rating: { enabled: boolean; askComment: boolean };
   transcript: { enabled: boolean };
   fileSharing: boolean;
+  /** Links in messages are clickable. Off unless the widget's settings turn it on (missing = off). */
+  clickableLinks?: boolean;
   sound: boolean;
   sneakPeek: boolean;
   visibility: { mobile: boolean; desktop: boolean; hiddenPaths: string[] };

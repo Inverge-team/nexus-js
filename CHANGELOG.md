@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.0
+- **Live Chat links** — `chatLinkParts(text)` from `@inverge/nexus/chat` splits
+  message text into plain runs and links (`https://…`, `www.…`, bare domains,
+  emails → `mailto:`; only http/https/mailto, no credentials, trailing
+  punctuation left out) — the rule the website widget and the Flutter SDK use.
+  `WidgetConfig.clickableLinks` (off unless the widget's settings turn it on).
+
 ## 1.15.0
 - **Live Chat on the server** — new entry `@inverge/nexus/livechat` (Node,
   Next.js server code): `NexusLiveChat` with `identity()` / `userHash()` for
